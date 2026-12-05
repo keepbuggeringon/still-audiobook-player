@@ -18,7 +18,11 @@ self.onmessage = async ({ data }) => {
       const chapters: Chapter[] = (meta.format.chapters ?? []).map((c, i) => ({ title: c.title || `Chapter ${i + 1}`, start: c.start / (c.timeScale ?? 1) })).filter(c => Number.isFinite(c.start) && c.start >= 0).sort((a,b) => a.start-b.start);
       const picture = meta.common.picture?.[0];
       const cover = picture ? { mime: picture.format, data: picture.data.slice().buffer } : undefined;
-      self.postMessage({ type: 'metadata', title: meta.common.title || file.name, duration: meta.format.duration || 0, chapters, codec: meta.format.codec || 'Unknown', container: meta.format.container || 'Unknown', cover });
+      const authorTag = Object.values(meta.native).flat().find(tag =>
+        /^(?:©aut|(?:.*[:.])?author)$/i.test(tag.id) && typeof tag.value === 'string' && tag.value.trim()
+      )?.value;
+      const author = typeof authorTag === 'string' ? authorTag.trim().slice(0, 500) : undefined;
+      self.postMessage({ type: 'metadata', author, title: meta.common.title || file.name, duration: meta.format.duration || 0, chapters, codec: meta.format.codec || 'Unknown', container: meta.format.container || 'Unknown', cover });
     } else {
       stage('container');
       input = new Input({ source: new BlobSource(file), formats: [MP4] });

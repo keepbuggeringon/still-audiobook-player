@@ -1,109 +1,5 @@
 import './style.css';
-import './dark.css';
-import './pages.css';
-
-// Keep the audio element mounted while navigating between views.
-const navigation = document.createElement('nav');
-navigation.className = 'page-navigation';
-navigation.setAttribute('aria-label', 'Main navigation');
-const views = new Map<string, HTMLElement>();
-for (const name of ['player', 'library', 'settings', 'about']) {
-  const link = document.createElement('a');
-  link.href = `#/${name}`;
-  const labels: Record<string, string> = { player: 'Player', library: 'Library', settings: 'Settings', about: 'About' };
-  const icons: Record<string, string> = {
-    player: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5-10-6.5Z"/></svg>',
-    library: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M5 5.5h13a1 1 0 0 1 1 1v2H5zM4 10.5h14a1 1 0 0 1 1 1v2H4zM6 15.5h12a1 1 0 0 1 1 1v2H6z"/></svg>',
-    settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.5a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3" fill="none"/></svg>',
-    about: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none"/><text x="12" y="16.5" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">i</text></svg>'
-  };
-  link.innerHTML = `${icons[name]}<span class="sr-only">${labels[name]}</span>`;
-  link.setAttribute('aria-label', labels[name]);
-  link.title = labels[name];
-  navigation.append(link);
-  const view = document.createElement('section');
-  view.className = 'page-view';
-  views.set(name, view);
-  document.querySelector('main')!.append(view);
-}
-document.querySelector('header')!.append(navigation);
-const libraryView = views.get('library')!;
-const addBook = document.createElement('button'); addBook.className = 'add-book'; addBook.textContent = '+'; addBook.setAttribute('aria-label', 'Add audiobook');
-const fileButton = document.querySelector('.file-button') as HTMLElement; const fileInput = document.getElementById('file') as HTMLInputElement; fileButton.hidden = true; addBook.onclick = () => fileInput.click();
-fileButton.remove(); fileInput.hidden = true; document.body.append(fileInput);
-const libraryCard = document.querySelector('.small')!; libraryCard.prepend(addBook); libraryView.append(libraryCard);
-const libraryDetails = document.getElementById('library')!.closest('details')!;
-libraryDetails.open = true;
-libraryDetails.querySelector('summary')!.textContent = 'Your books';
-views.get('player')!.append(document.querySelector('.player')!);
-const settingsView = views.get('settings')!;
-settingsView.append(document.querySelector('.settings-row')!);
-const clearSection = document.createElement('details'); clearSection.className = 'settings-clear';
-const clearSummary = document.createElement('summary'); clearSummary.textContent = 'Remove local library';
-const clearLibrary = document.createElement('button'); clearLibrary.id = 'clear'; clearLibrary.textContent = 'Confirm, this cannot be undone';
-clearSection.append(clearSummary, clearLibrary); settingsView.append(clearSection);
-const backupSection = document.createElement('details'); backupSection.className = 'settings-backup';
-backupSection.innerHTML = `<summary>Backup and restore</summary><div class="backup-content"><p class="tiny">Save your local book metadata, progress, settings, bookmarks, notes, and covers. Audiobook audio is never included.</p><div class="backup-actions"><button id="backup-export" class="secondary">Export backup</button><label class="file-button backup-import">Import backup<input id="backup-import" type="file" accept="application/json,.json"></label></div><p id="backup-status" class="tiny" role="status"></p></div>`;
-settingsView.append(backupSection);
-const playerControls = document.createElement('div');
-playerControls.className = 'settings-row';
-playerControls.append(document.getElementById('speed')!.closest('label')!, document.getElementById('strength')!.closest('label')!);
-document.querySelector('.transport')!.after(playerControls);
-const customControls = document.createElement('details');
-customControls.className = 'custom-controls card';
-customControls.innerHTML = `<summary>Custom quiet skipping</summary><div class="custom-content"><label>Sensitivity <span class="control-help">(how much background sound counts as quiet)</span><output id="custom-sensitivity-value">3</output><input id="custom-sensitivity" type="range" min="1" max="5" step="1" value="3"></label><label>Minimum quiet pause <span class="control-help">(shortest pause to skip)</span><output id="custom-minimum-value">0.9s</output><input id="custom-minimum" type="range" min="0.3" max="2" step="0.1" value="0.9"></label><label>Silence to retain <span class="control-help">(silence left before speech)</span><output id="custom-padding-value">0.22s</output><input id="custom-padding" type="range" min="0.05" max="0.5" step="0.01" value="0.22"></label><button id="custom-reanalyse" class="primary">Re-analyze with these settings</button><button id="custom-preview" class="secondary">Preview first detected pause</button><p id="custom-status" class="tiny" role="status"></p></div>`;
-customControls.open = true;
-playerControls.after(customControls);
-const bookmarksPanel = document.createElement('details');
-bookmarksPanel.className = 'bookmarks-panel card';
-bookmarksPanel.innerHTML = `<summary>Bookmarks <span id="bookmark-count" class="tiny"></span></summary><div class="bookmarks-content"><div class="bookmark-entry"><input id="bookmark-note" type="text" maxlength="200" placeholder="Optional note"><button id="add-bookmark" class="primary">Add at current position</button></div><ul id="bookmarks-list"></ul><p id="bookmark-empty" class="tiny">No bookmarks for this book yet.</p></div>`;
-bookmarksPanel.open = true;
-customControls.after(bookmarksPanel);
-bookmarksPanel.hidden = true;
-const aboutCard = document.createElement('section');
-aboutCard.className = 'card';
-views.get('about')!.id = 'about';
-for (const [title, description] of [
-  ['Quiet skipping', 'Analysis finds pauses locally. Playback jumps when it reaches a detected pause.'],
-  ['Off', 'Play every pause at its original length.'],
-  ['Conservative', 'Skip very quiet pauses lasting at least 1.2 seconds. Leave about 0.30 seconds before the next sound.'],
-  ['Balanced', 'Include more background noise and pauses lasting at least 0.9 seconds. Leave about 0.22 seconds before the next sound.'],
-  ['Strong', 'Skip quiet pauses lasting at least 0.45 seconds. Leave about 0.12 seconds before the next sound. This can still shorten breaths and very soft speech. Choose a gentler level if you hear clipped speech.'],
-  ['Custom', 'Choose how sensitive detection is, the shortest quiet pause to skip, and how much silence to retain before speech. Custom settings are saved per book and analyzed locally.'],
-  ['Updating analysis', 'For a previously analysed book, choose Update pause analysis to enable the new Strong detection. Keep the app visible during analysis.'],
-  ['Time remaining', 'Chapter position uses the original recording timeline. Remaining times account for playback speed and are estimates before quiet skipping. Books without chapter metadata show unavailable chapter times.'],
-  ['On your device', 'Imported audio, analysis, and listening positions are stored locally in this browser. Reopening restores your last book, ready for you to press Play. Local copies use device storage. Clearing browser website data removes this library. Background quiet skipping is still being tested on iPhone.']
-]) {
-  const heading = document.createElement('h2');
-  heading.textContent = title;
-  const paragraph = document.createElement('p');
-  paragraph.textContent = description;
-  aboutCard.append(heading, paragraph);
-}
-aboutCard.append(document.getElementById('file-help')!);
-views.get('about')!.append(aboutCard);
-const aboutStorage = document.createElement('p'); aboutStorage.id = 'about-storage'; aboutStorage.className = 'tiny'; aboutStorage.textContent = 'No books stored locally.'; views.get('about')!.append(aboutStorage);
-const diagnostics = document.createElement('details');
-diagnostics.className = 'settings-diagnostics';
-const diagnosticsTitle = document.createElement('summary');
-diagnosticsTitle.textContent = 'Diagnostics and listening tests';
-diagnostics.append(diagnosticsTitle, document.querySelector('.test')!, document.querySelector('.diagnostics')!);
-diagnostics.append(document.querySelector('.analysis-box')!);
-settingsView.append(diagnostics);
-document.querySelector('main')!.append(document.querySelector('footer')!);
-document.querySelector('.intro')!.remove();
-function navigate() {
-  const name = location.hash.slice(2) || 'player';
-  const selected = views.has(name) ? name : 'player';
-  document.documentElement.dataset.page = selected;
-  for (const [key, view] of views) view.hidden = key !== selected;
-  for (const link of navigation.querySelectorAll('a')) {
-    if (link.hash === `#/${selected}`) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
-}
-window.addEventListener('hashchange', navigate);
-navigate();
+import { icon, setupViews } from './views';
 import { diagnosticSource, emptyMaps, skipTarget, customSkipTarget, defaultCustomProfile, type Strength, type Maps, type QuietProfile } from './analysis';
 import { all, put, fingerprint, clearRecords, deleteBook, saveImportedBook, storedAudio, storedAudioIds } from './db';
 import { checkAudioFile } from './imports';
@@ -112,17 +8,17 @@ import { chapterWindow } from './chapter';
 import type { Book, Session, Bookmark } from './types';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const audio = $<HTMLAudioElement>('audio'), strength = $<HTMLSelectElement>('strength'), speed = $<HTMLSelectElement>('speed'), seekStep = $<HTMLSelectElement>('seek-step'), theme = $<HTMLSelectElement>('theme'), accent = $<HTMLSelectElement>('accent');
+const audio = $<HTMLAudioElement>('audio'), strength = $<HTMLSelectElement>('strength'), speed = $<HTMLSelectElement>('speed'), seekStep = $<HTMLSelectElement>('seek-step'), theme = $<HTMLSelectElement>('theme');
 const seek = $<HTMLInputElement>('seek');
-const chaptersDialog = $<HTMLDialogElement>('chapters-dialog');
-$('show-chapters').onclick = () => chaptersDialog.showModal();
-$('close-chapters').onclick = () => chaptersDialog.close();
+const customControls = $('custom-controls');
+const bookmarksPanel = $('bookmarks-panel');
+$('add-book').onclick = () => $<HTMLInputElement>('file').click();
 let scrubbing = false;
 let displayedChapterStart = 0;
 let current: Book | null = null, file: File | null = null, sourceUrl = '', synthetic = false;
 let worker: Worker | null = null, runId = 0, busy = false, books: Book[] = [], session: Session | null = null;
 let lastTick = 0, lastSaved = 0, lastSessionSaved = 0, seekingBySkip = false, skipRequestAt = 0;
-let generation = 0, toastTimer = 0, sourceReady = false;
+let generation = 0, sourceReady = false;
 const VERSION = '0.6.0';
 const sessionFiles = new Map<string, File>();
 let stage = 'Choose a book', decoder = 'untested';
@@ -148,15 +44,56 @@ function analysisFailed(phase: string, message: string) {
   fail(current.analysisError);
 }
 let seekSeconds = Number(localStorage.getItem('still-seek-seconds') || 30);
-const savedTheme = localStorage.getItem('still-theme') || 'system';
-const savedAccent = localStorage.getItem('still-accent') || 'green';
-seekStep.value = String([15, 30, 45, 60].includes(seekSeconds) ? seekSeconds : 30);
-theme.value = savedTheme;
-accent.value = savedAccent;
-function applyTheme(value: string) { document.documentElement.dataset.theme = value === 'system' ? '' : value; }
-function applyAccent(value: string) { document.documentElement.dataset.accent = value; }
-applyTheme(savedTheme);
-applyAccent(savedAccent);
+if (![...seekStep.options].some(option => Number(option.value) === seekSeconds)) seekSeconds = 30;
+const savedTheme = localStorage.getItem('still-theme');
+seekStep.value = String(seekSeconds);
+theme.value = [...theme.options].some(option => option.value === savedTheme) ? savedTheme! : 'system';
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const dark = theme.value === 'dark' || (theme.value === 'system' && systemDark.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#101010' : '#ffffff');
+}
+systemDark.addEventListener('change', applyTheme);
+applyTheme();
+const choiceControls = [speed, strength, seekStep, theme];
+for (const select of choiceControls) {
+  const group = $(`${select.id}-choices`);
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', select.labels?.[0]?.firstChild?.textContent?.trim() || select.id);
+  for (const option of select.options) {
+    const button = document.createElement('button');
+    button.className = 'row choice';
+    button.dataset.value = option.value;
+    button.textContent = option.text;
+    button.insertAdjacentHTML('beforeend', icon('check'));
+    button.onclick = () => {
+      if (select.value === option.value) return;
+      select.value = option.value;
+      select.dispatchEvent(new Event('change'));
+    };
+    group.append(button);
+  }
+}
+function renderChoices() {
+  for (const select of choiceControls) {
+    for (const button of $(`${select.id}-choices`).querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.value === select.value));
+    }
+  }
+  const rate = `${current?.rate ?? audio.playbackRate}×`;
+  $('player-speed').textContent = rate;
+  $('player-speed').setAttribute('aria-label', `Playback speed, ${rate}`);
+  const preset = strength.selectedOptions[0]?.text || '';
+  $('preset-value').textContent = preset;
+  $('player-quiet').setAttribute('aria-label', `Skip silence, ${preset}`);
+  $('seek-value').textContent = `${seekSeconds} seconds`;
+  $('theme-value').textContent = theme.selectedOptions[0]?.text || '';
+  for (const [id, label] of [['back', 'Rewind'], ['forward', 'Forward']]) {
+    $(`${id}-seconds`).textContent = String(seekSeconds);
+    $(id).setAttribute('aria-label', `${label} ${seekSeconds} seconds`);
+  }
+}
 const time = (n: number) => { n = Math.max(0, Math.floor(n || 0)); return n >= 3600 ? `${Math.floor(n/3600)}:${String(Math.floor(n%3600/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}` : `${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`; };
 const sensitivityDb = (value: number) => [-50, -46, -43, -40, -36][Math.max(0, Math.min(4, Math.round(value) - 1))];
 const profileKey = (profile: QuietProfile) => `${profile.db}:${profile.minimum.toFixed(2)}:${profile.padding.toFixed(2)}`;
@@ -164,8 +101,11 @@ function ensureCustomProfile(book: Book) { book.customProfile ??= { ...defaultCu
 function customProfileFromControls(): QuietProfile {
   return { db: sensitivityDb(Number($<HTMLInputElement>('custom-sensitivity').value)), minimum: Number($<HTMLInputElement>('custom-minimum').value), padding: Number($<HTMLInputElement>('custom-padding').value) };
 }
+function renderRangeFill(input: HTMLInputElement) {
+  input.style.setProperty('--fill', `${100 * (Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))}%`);
+}
 function renderCustomControls() {
-  const visible = strength.value === 'custom';
+  const visible = !!current && strength.value === 'custom';
   customControls.hidden = !visible;
   const reanalyse = $<HTMLButtonElement>('custom-reanalyse');
   reanalyse.hidden = !visible || !current || !file || !!worker;
@@ -175,25 +115,32 @@ function renderCustomControls() {
   $<HTMLInputElement>('custom-sensitivity').value = String(sensitivity);
   $<HTMLInputElement>('custom-minimum').value = String(profile.minimum);
   $<HTMLInputElement>('custom-padding').value = String(profile.padding);
-  $('custom-sensitivity-value').textContent = String(sensitivity);
-  $('custom-minimum-value').textContent = `${profile.minimum.toFixed(1)}s`;
-  $('custom-padding-value').textContent = `${profile.padding.toFixed(2)}s`;
+  for (const [id, value] of [
+    ['custom-sensitivity', String(sensitivity)],
+    ['custom-minimum', `${profile.minimum.toFixed(1)} s`],
+    ['custom-padding', `${profile.padding.toFixed(2)} s`],
+  ]) {
+    const slider = $<HTMLInputElement>(id);
+    $(`${id}-value`).textContent = value;
+    slider.setAttribute('aria-valuetext', value);
+    renderRangeFill(slider);
+  }
   $('custom-status').textContent = current.customAnalysisKey === profileKey(profile) ? '' : 'Changes need local re-analysis.';
   reanalyse.hidden = !visible || !file || !!worker || current.customAnalysisKey === profileKey(profile);
 }
 function renderBookmarks() {
   bookmarksPanel.hidden = !current;
+  $('bookmark-no-book').hidden = !!current;
   const list = $<HTMLUListElement>('bookmarks-list');
   list.replaceChildren();
   if (!current) return;
   const bookmarks = (current.bookmarks || []).slice().sort((a, b) => a.position - b.position);
-  $('bookmark-count').textContent = bookmarks.length ? `${bookmarks.length}` : '';
   $('bookmark-empty').hidden = bookmarks.length > 0;
   for (const bookmark of bookmarks) {
     const li = document.createElement('li'); li.className = 'bookmark-item';
     const jumpButton = document.createElement('button'); jumpButton.className = 'bookmark-jump'; jumpButton.textContent = `${time(bookmark.position)} · ${bookmark.chapter || 'Bookmark'}`; jumpButton.onclick = () => jump(bookmark.position);
-    const note = document.createElement('span'); note.className = 'bookmark-note'; note.textContent = bookmark.note || 'No note';
-    const remove = document.createElement('button'); remove.className = 'bookmark-remove'; remove.textContent = '×'; remove.setAttribute('aria-label', 'Delete bookmark'); remove.onclick = () => { current!.bookmarks = (current!.bookmarks || []).filter(item => item.id !== bookmark.id); void saveBook(); renderBookmarks(); };
+    const note = document.createElement('span'); note.className = 'bookmark-note'; note.textContent = bookmark.note;
+    const remove = document.createElement('button'); remove.className = 'bookmark-remove'; remove.innerHTML = icon('trash'); remove.setAttribute('aria-label', 'Delete bookmark'); remove.onclick = () => { current!.bookmarks = (current!.bookmarks || []).filter(item => item.id !== bookmark.id); void saveBook(); renderBookmarks(); };
     li.append(jumpButton, note, remove); list.append(li);
   }
 }
@@ -212,10 +159,10 @@ function normaliseBackupBook(value: unknown): Book | null {
   const bookmarks = Array.isArray(input.bookmarks) ? input.bookmarks.filter(mark => mark && typeof mark.id === 'string' && Number.isFinite(mark.position)).map(mark => ({ id: mark.id, position: Math.max(0, Math.min(duration, Number(mark.position))), chapter: typeof mark.chapter === 'string' ? mark.chapter.slice(0, 500) : undefined, note: typeof mark.note === 'string' ? mark.note.slice(0, 200) : '', created: Number.isFinite(mark.created) ? Number(mark.created) : Date.now() })) : [];
   const customProfile = input.customProfile && Number.isFinite(input.customProfile.db) && Number.isFinite(input.customProfile.minimum) && Number.isFinite(input.customProfile.padding) ? { db: Number(input.customProfile.db), minimum: Math.max(.1, Number(input.customProfile.minimum)), padding: Math.max(0, Number(input.customProfile.padding)) } : { ...defaultCustomProfile };
   const strength: Strength = ['off', 'conservative', 'balanced', 'strong', 'custom'].includes(input.strength as string) ? input.strength as Strength : 'conservative';
-  return { id: input.id, title: typeof input.title === 'string' ? input.title.slice(0, 500) : input.filename, filename: input.filename.slice(0, 500), size: Number.isFinite(input.size) ? Math.max(0, Number(input.size)) : 0, duration, chapters, maps, analyzedUntil: Math.max(0, Number(input.analyzedUntil) || 0), complete: input.complete === true, position: Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, Number(input.position) || 0)), strength, rate: Number.isFinite(input.rate) && Number(input.rate) > 0 ? Math.min(4, Math.max(.25, Number(input.rate))) : 1, updated: Number.isFinite(input.updated) ? Number(input.updated) : Date.now(), codec: typeof input.codec === 'string' ? input.codec.slice(0, 100) : undefined, container: typeof input.container === 'string' ? input.container.slice(0, 100) : undefined, customProfile, customMap: validIntervals(input.customMap), customAnalysisKey: typeof input.customAnalysisKey === 'string' ? input.customAnalysisKey.slice(0, 100) : undefined, bookmarks, cover: input.cover && typeof input.cover.mime === 'string' && typeof input.cover.data === 'string' ? { mime: input.cover.mime.slice(0, 100), data: input.cover.data } : undefined };
+  return { id: input.id, author: typeof input.author === 'string' ? input.author.slice(0, 500) : undefined, analysisVersion: Number.isInteger(input.analysisVersion) ? input.analysisVersion : undefined, analysisError: typeof input.analysisError === 'string' ? input.analysisError.slice(0, 2000) : undefined, title: typeof input.title === 'string' ? input.title.slice(0, 500) : input.filename, filename: input.filename.slice(0, 500), size: Number.isFinite(input.size) ? Math.max(0, Number(input.size)) : 0, duration, chapters, maps, analyzedUntil: Math.max(0, Number(input.analyzedUntil) || 0), complete: input.complete === true, position: Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, Number(input.position) || 0)), strength, rate: Number.isFinite(input.rate) && Number(input.rate) > 0 ? Math.min(4, Math.max(.25, Number(input.rate))) : 1, updated: Number.isFinite(input.updated) ? Number(input.updated) : Date.now(), codec: typeof input.codec === 'string' ? input.codec.slice(0, 100) : undefined, container: typeof input.container === 'string' ? input.container.slice(0, 100) : undefined, customProfile, customMap: validIntervals(input.customMap), customAnalysisKey: typeof input.customAnalysisKey === 'string' ? input.customAnalysisKey.slice(0, 100) : undefined, bookmarks, cover: input.cover && typeof input.cover.mime === 'string' && typeof input.cover.data === 'string' ? { mime: input.cover.mime.slice(0, 100), data: input.cover.data } : undefined };
 }
 function backupStatus(message: string) { $('backup-status').textContent = message; }
-function say(message: string, persistent = false) { clearTimeout(toastTimer); if (!persistent) { $('message').textContent = ''; return; } $('message').textContent = message; }
+function say(message: string, persistent = false) { $('message').textContent = persistent ? message : ''; }
 function fail(e: unknown) { say(e instanceof Error ? e.message : String(e), true); }
 function env() { return { version: VERSION, userAgent: navigator.userAgent, secureContext: isSecureContext, audioDecoder: 'AudioDecoder' in globalThis, mediaSession: 'mediaSession' in navigator, serviceWorker: 'serviceWorker' in navigator, standalone: matchMedia('(display-mode: standalone)').matches, language: navigator.language }; }
 function event(type: string, detail?: unknown) {
@@ -225,6 +172,10 @@ function event(type: string, detail?: unknown) {
 }
 async function saveSession() { if (session) await put('sessions', session).catch(fail); }
 async function saveBook() { if (current && !synthetic) { current.updated = Date.now(); await put('books', current).catch(fail); } }
+function removeCheckpoint(id: string) {
+  try { localStorage.removeItem(`still-position-${id}`); }
+  catch { /* IndexedDB remains the primary progress store. */ }
+}
 function recordProgress() {
   if (!current || !sourceReady) return;
   current.position = audio.currentTime || 0; current.rate = audio.playbackRate; current.strength = strength.value as Strength;
@@ -247,13 +198,14 @@ function renderAnalysis(progress = current?.analyzedUntil || 0) {
   if (!synthetic && current.complete && current.analysisVersion !== 4) {
     $('analysis-status').textContent += ' Update pause analysis for the revised Strong level. Balanced is used for Strong until then.';
   }
-  $<HTMLButtonElement>('analyse').disabled = synthetic || !!worker || !file || (current.complete && current.analysisVersion === 4 && !current.analysisError);
+  $<HTMLButtonElement>('analyse').disabled = synthetic || !!worker || !file || (current.complete && current.analysisVersion === 4 && !current.analysisError && !(strength.value === 'custom' && current.customAnalysisKey !== profileKey(profile)));
   $('analyse').textContent = current.analysisVersion !== 4 && current.analyzedUntil > 0 ? 'Update pause analysis' : current.analyzedUntil > 0 && !current.complete ? 'Resume analysis' : 'Analyse book';
   $('cancel').hidden = !worker;
   strength.disabled = false;
   const needsUpdate = !synthetic && ((strength.value === 'strong' && current.analysisVersion !== 4) || (strength.value === 'custom' && current.customAnalysisKey !== profileKey(profile)));
-  $('quiet-status').textContent = strength.value === 'off' ? '' : current.analysisError ? `Quiet skipping needs attention. ${current.analysisError}` : !current.complete ? worker ? `Preparing quiet skipping · ${Math.round(fraction * 100)}%` : 'Prepare this book to enable quiet skipping.' : needsUpdate ? 'Update analysis to apply Strong.' : '';
-  $('prepare-quiet').hidden = strength.value === 'off' || (!!current.complete && !current.analysisError && !needsUpdate) || !!worker;
+  $('quiet-status').textContent = strength.value === 'off' ? '' : current.analysisError ? `Quiet skipping needs attention. ${current.analysisError}` : !current.complete ? worker ? `Preparing quiet skipping · ${Math.round(fraction * 100)}%` : 'Prepare this book to enable quiet skipping.' : needsUpdate ? strength.value === 'custom' ? 'Update analysis to apply the custom settings.' : 'Update analysis to apply Strong.' : '';
+  $('prepare-quiet').hidden = strength.value === 'off' || (!!current.complete && !current.analysisError && !needsUpdate) || !!worker || !file;
+  renderAnalysisPlacement();
   if (current.analysisError) $('analysis-percent').textContent = 'Failed';
   $('diagnostic-status').textContent = current.analysisError || (current.complete ? 'Analysis complete' : stage);
   $('file-diagnostics').textContent = `Container: ${current.container || 'unknown'} · Codec: ${current.codec || 'unknown'} · Duration: ${time(current.duration)} · Chapters: ${current.chapters.length} · Worker decoder: ${decoder}`;
@@ -264,13 +216,19 @@ function renderBook() {
   ensureCustomProfile(current);
   $('player-title').textContent = current.title;
   strength.value = current.strength; speed.value = String(current.rate); seekStep.value = String(seekSeconds);
-  $('back').textContent = `−${seekSeconds}s`; $('forward').textContent = `+${seekSeconds}s`;
+  $('player-author').textContent = current.author || '';
+  $('player-author').hidden = !current.author;
+  $('chapters-book').textContent = current.title;
+  renderChoices();
   $<HTMLButtonElement>('prev-chapter').disabled = current.chapters.length === 0; $<HTMLButtonElement>('next-chapter').disabled = current.chapters.length < 2;
   const list = $('chapters'); list.replaceChildren();
   for (const ch of current.chapters) {
     const li = document.createElement('li'), b = document.createElement('button'), title = document.createElement('span'), stamp = document.createElement('time');
     title.textContent = ch.title; stamp.textContent = time(ch.start); b.append(title, stamp);
-    b.onclick = () => { jump(ch.start); chaptersDialog.close(); }; li.append(b); list.append(li);
+    b.className = 'row chapter-choice';
+    b.dataset.start = String(ch.start);
+    b.insertAdjacentHTML('beforeend', icon('player'));
+    b.onclick = () => { jump(ch.start); routes.back(); }; li.append(b); list.append(li);
   }
   if (!current.chapters.length) { const li = document.createElement('li'); li.textContent = synthetic ? 'No chapters in the generated test.' : 'No embedded chapters found. Record this as a compatibility issue if the source has chapters.'; list.append(li); }
   renderAnalysis();
@@ -292,6 +250,12 @@ async function renderLibrary() {
     const button = document.createElement('button'); button.className = 'book-open';
     const available = audioIds.has(b.id) || sessionFiles.has(b.id);
     if (b.cover) { const image = document.createElement('img'); image.src = `data:${b.cover.mime};base64,${b.cover.data}`; image.alt = ''; image.className = 'book-cover'; button.append(image); }
+    if (!b.cover) {
+      const fallback = document.createElement('span');
+      fallback.className = 'book-cover cover-fallback';
+      fallback.innerHTML = icon('book');
+      button.append(fallback);
+    }
     const copy = document.createElement('span'); copy.className = 'book-copy';
     const title = document.createElement('span'); title.textContent = b.title; title.className = 'book-title';
     const remaining = document.createElement('span'); remaining.className = 'book-remaining';
@@ -305,21 +269,78 @@ async function renderLibrary() {
       } else void openLibraryBook(b).catch(fail);
     };
     const menu = document.createElement('details'); menu.className = 'book-menu';
-    const summary = document.createElement('summary'); summary.textContent = '•••'; summary.setAttribute('aria-label', `Actions for ${b.title}`); menu.append(summary);
+    const summary = document.createElement('summary'); summary.innerHTML = icon('more'); summary.setAttribute('aria-label', `Actions for ${b.title}`); menu.append(summary);
     const actions = document.createElement('div'); actions.className = 'book-actions';
-    const reset = document.createElement('button'); reset.textContent = 'Reset position'; reset.onclick = () => { b.position = 0; void put('books', b).then(renderLibrary); };
-    const remove = document.createElement('button'); remove.textContent = 'Remove from library'; remove.onclick = async () => { if (!confirm(`Remove “${b.title}” and its local audio from Still?`)) return; await deleteBook(b.id); if (current?.id === b.id) { current = null; audio.pause(); audio.removeAttribute('src'); audio.load(); } await renderLibrary(); };
+    const reset = document.createElement('button'); reset.textContent = 'Reset position'; reset.onclick = async () => {
+      try {
+        if (current?.id === b.id) {
+          current.position = 0;
+          if (sourceReady) jump(0);
+          else await saveBook();
+        } else {
+          const saved = (await all<Book>('books')).find(book => book.id === b.id);
+          if (!saved) return;
+          await put('books', { ...saved, position: 0 });
+        }
+        removeCheckpoint(b.id);
+        await renderLibrary();
+      } catch (error) { fail(error); }
+    };
+    const remove = document.createElement('button');
+    remove.textContent = 'Remove from library';
+    remove.onclick = async () => {
+      if (!confirm(`Remove “${b.title}” and its local audio from Still?`)) return;
+      try {
+        if (current?.id === b.id) {
+          generation++;
+          endSession('book-removed');
+          stopWorker();
+          sourceReady = false;
+          scrubbing = false;
+          current = null;
+          file = null;
+          audio.pause();
+          audio.removeAttribute('src');
+          if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+          sourceUrl = '';
+          audio.load();
+          if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+          for (const id of ['play', 'back', 'forward', 'prev-chapter', 'next-chapter', 'start-test', 'analyse']) {
+            $<HTMLButtonElement>(id).disabled = true;
+          }
+          for (const id of ['player-title', 'player-author', 'chapters-book', 'quiet-status']) $(id).textContent = '';
+          $('chapters').replaceChildren(Object.assign(document.createElement('li'), { textContent: 'No book selected' }));
+          $('prepare-quiet').hidden = true;
+          $('analysis-percent').textContent = 'Not started';
+          $<HTMLProgressElement>('analysis-progress').value = 0;
+          strength.value = 'conservative';
+          speed.value = '1';
+          audio.playbackRate = 1;
+          renderChoices();
+          renderTiming();
+          renderBookmarks();
+          renderCustomControls();
+        }
+        await deleteBook(b.id);
+        sessionFiles.delete(b.id);
+        removeCheckpoint(b.id);
+        if (localStorage.getItem('still-last-book') === b.id) localStorage.removeItem('still-last-book');
+        await renderLibrary();
+      } catch (error) { fail(error); }
+    };
     const details = document.createElement('button'); details.textContent = 'Details'; details.onclick = () => alert(`${b.title}\n${b.filename}\n${time(b.duration)} · ${b.chapters.length} chapters`);
     const share = document.createElement('button'); share.textContent = 'Share'; share.disabled = true; share.title = 'Sharing is planned for a future release';
     actions.append(reset, remove, details, share); menu.append(actions); row.append(button, menu); li.append(row);
     ul.append(li);
   }
-  if (!books.length) ul.textContent = 'No book records yet.';
+  if (!books.length) ul.append(Object.assign(document.createElement('li'), { className: 'muted', textContent: 'No audiobooks yet.' }));
   const savedBytes = books.filter(book => audioIds.has(book.id)).reduce((sum, book) => sum + book.size, 0);
-  $('storage').textContent = `${audioIds.size} books · ${(savedBytes / 1e6).toFixed(1)} MB of audio`;
-  $('about-storage').textContent = `${audioIds.size} books stored locally · ${(savedBytes / 1e6).toFixed(1)} MB of audio data.`;
+  $('storage').textContent = savedBytes >= 1e9 ? `${(savedBytes / 1e9).toFixed(2)} GB` : `${(savedBytes / 1e6).toFixed(1)} MB`;
+  $('about-storage').textContent = `${audioIds.size} ${audioIds.size === 1 ? 'book' : 'books'} stored on this device`;
+  $('library-count').hidden = books.length === 0;
+  $('library-count').textContent = `${books.length} ${books.length === 1 ? 'audiobook' : 'audiobooks'}`;
 }
-async function openLibraryBook(book: Book) {
+async function openLibraryBook(book: Book, showPlayer = true) {
   if (busy) return;
   const blob = sessionFiles.get(book.id) || await storedAudio(book.id);
   if (!blob) {
@@ -327,7 +348,7 @@ async function openLibraryBook(book: Book) {
     $<HTMLInputElement>('file').click();
     return;
   }
-  await loadFile(new File([blob], book.filename, { type: blob.type || 'audio/mp4' }), false);
+  await loadFile(new File([blob], book.filename, { type: blob.type || 'audio/mp4' }), false, showPlayer);
 }
 function stopWorker() { runId++; worker?.terminate(); worker = null; renderAnalysis(); }
 function endSession(reason = 'user') {
@@ -344,20 +365,23 @@ function setSource(blob: Blob) {
   for (const id of ['play','back','forward','start-test']) $<HTMLButtonElement>(id).disabled = false;
   renderTiming();
 }
-async function loadFile(selected: File, importAudio = true) {
+async function loadFile(selected: File, importAudio = true, showPlayer = true) {
   if (busy) return;
   busy = true; const ownGeneration = ++generation;
   let storageWarning = '';
   try {
-    recordProgress(); endSession('source-changed'); stopWorker(); audio.pause();
-    sourceReady = false;
     const fileCheck = checkAudioFile(selected.name, selected.type);
     if (!fileCheck.ok) throw Error(fileCheck.message);
     if (selected.size > 2e9) throw Error('Still currently supports audiobook files up to approximately 2 GB. This file is larger.');
     if (!isSecureContext || !crypto.subtle) throw Error('Open the HTTPS test site. A plain HTTP network address cannot run the full offline/analysis test.');
     const id = await fingerprint(selected);
+    if (ownGeneration !== generation) return;
+    recordProgress(); endSession('source-changed'); stopWorker(); audio.pause();
+    sourceReady = false;
+    $<HTMLInputElement>('bookmark-note').value = '';
+    const activeBook = current?.id === id ? current : undefined;
     file = selected; synthetic = false;
-    const saved = books.find(b => b.id === id);
+    const saved = activeBook || books.find(b => b.id === id);
     current = saved || { id, title: selected.name, filename: selected.name, size: selected.size, duration: 0, chapters: [], maps: emptyMaps(), analyzedUntil: 0, complete: false, position: 0, strength: 'conservative', rate: 1, updated: Date.now(), customProfile: { ...defaultCustomProfile }, customMap: [] };
     try {
       const progress = JSON.parse(localStorage.getItem(`still-position-${id}`) || 'null');
@@ -366,7 +390,7 @@ async function loadFile(selected: File, importAudio = true) {
     sessionFiles.set(id, selected);
     try { localStorage.setItem('still-last-book', id); } catch { /* Playback can continue with browser storage restricted. */ }
     renderBook(); setSource(selected);
-    location.hash = '/player';
+    if (showPlayer) location.hash = '/player';
     if (importAudio) {
       storageWarning = 'Saving the book on this device. You can press Play while it saves.';
       void saveImportedBook(id, selected, current).then(async () => {
@@ -386,12 +410,18 @@ async function loadFile(selected: File, importAudio = true) {
       void renderLibrary().catch(fail);
     }
     if (storageWarning) say(storageWarning, true);
-    if (!saved?.container || !saved.cover) {
+    if (!saved?.container || !saved.cover || saved.author === undefined) {
       const metaWorker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); worker = metaWorker; renderAnalysis();
       metaWorker.onmessage = ({ data }) => {
         if (ownGeneration !== generation || !current || worker !== metaWorker) return;
         if (data.type === 'metadata') {
-          current.title = data.title; current.chapters = data.chapters; current.codec = data.codec; current.container = data.container;
+          if (!current.container) {
+            current.title = data.title;
+            current.codec = data.codec;
+            current.container = data.container;
+          }
+          if (!current.chapters.length) current.chapters = data.chapters;
+          current.author = data.author ?? current.author ?? '';
           if (data.cover) { const bytes = new Uint8Array(data.cover.data); let binary = ''; for (const byte of bytes) binary += String.fromCharCode(byte); current.cover = { mime: data.cover.mime, data: btoa(binary) }; }
           if (data.duration > 0) current.duration = data.duration;
           metaWorker.terminate(); worker = null; renderBook(); void saveBook().then(renderLibrary);
@@ -453,8 +483,16 @@ $('analyse').onclick = () => {
     }
     first = false; book.analyzedUntil = Math.max(0, data.until); book.complete = data.complete;
     if (!book.duration && data.duration) book.duration = data.duration;
-    renderAnalysis(data.progress); void saveBook();
-    if (data.complete) { book.customAnalysisKey = profileKey(customProfile); stopWorker(); event('analysis-complete', { seconds: (performance.now()-began)/1000 }); say('Analysis complete. Start a book test session to check locked-screen skipping.'); void renderLibrary(); }
+    if (data.complete) {
+      book.customAnalysisKey = profileKey(customProfile);
+      stopWorker();
+      event('analysis-complete', { seconds: (performance.now() - began) / 1000 });
+      say('Analysis complete. Start a book test session to check locked-screen skipping.');
+      void saveBook().then(renderLibrary).catch(fail);
+    } else {
+      renderAnalysis(data.progress);
+      void saveBook();
+    }
   };
   w.onerror = e => { if (run === runId) analysisFailed(stage, workerError(e)); };
   w.onmessageerror = () => { if (run === runId) analysisFailed(stage, 'Unreadable response from decoder'); };
@@ -477,7 +515,11 @@ const forward = () => jump(audio.currentTime + seekSeconds);
 $('back').onclick = rewind;
 $('forward').onclick = forward;
 $('prev-chapter').onclick = () => jumpChapter(-1); $('next-chapter').onclick = () => jumpChapter(1);
-seek.oninput = () => { scrubbing = true; };
+seek.oninput = () => {
+  scrubbing = true;
+  renderRangeFill(seek);
+  seek.setAttribute('aria-valuetext', `${time(Number(seek.value))} into ${$('current-chapter').textContent}`);
+};
 seek.onchange = () => {
   const target = displayedChapterStart + Number(seek.value);
   scrubbing = false;
@@ -485,10 +527,11 @@ seek.onchange = () => {
 };
 seek.addEventListener('pointercancel', () => { scrubbing = false; renderTiming(); });
 $('play').onclick = () => { if (audio.paused) void audio.play().catch(fail); else audio.pause(); };
-speed.onchange = () => { audio.playbackRate = Number(speed.value); recordProgress(); renderTiming(); event('speed', { value: audio.playbackRate }); };
+speed.onchange = () => { audio.playbackRate = Number(speed.value); if (current) current.rate = audio.playbackRate; if (sourceReady) recordProgress(); else void saveBook(); renderChoices(); renderTiming(); event('speed', { value: audio.playbackRate }); };
 strength.onchange = () => {
   if (current) current.strength = strength.value as Strength;
-  recordProgress(); renderAnalysis(); event('strength', { value: strength.value });
+  if (sourceReady) recordProgress(); else void saveBook();
+  renderChoices(); renderAnalysis(); event('strength', { value: strength.value });
   if (strength.value !== 'off' && file && current && (!current.complete || !!current.analysisError || (strength.value === 'strong' && current.analysisVersion !== 4) || (strength.value === 'custom' && current.customAnalysisKey !== profileKey(ensureCustomProfile(current)))) && !worker) $('analyse').click();
 };
 $('prepare-quiet').onclick = () => $('analyse').click();
@@ -498,7 +541,6 @@ for (const id of ['custom-sensitivity', 'custom-minimum', 'custom-padding']) {
     const profile = customProfileFromControls();
     current.customProfile = profile;
     current.customAnalysisKey = undefined;
-    $(`${id}-value`).textContent = id === 'custom-sensitivity' ? String(Math.round(Number($<HTMLInputElement>(id).value))) : `${Number($<HTMLInputElement>(id).value).toFixed(id === 'custom-minimum' ? 1 : 2)}s`;
     renderCustomControls();
     void saveBook();
     if (strength.value === 'custom' && file && !worker) renderAnalysis();
@@ -546,16 +588,27 @@ $<HTMLInputElement>('backup-import').onchange = async event => {
     const existing = await all<Book>('books');
     const overlap = imported.filter(book => existing.some(currentBook => currentBook.id === book.id)).length;
     if (overlap && !confirm(`Replace metadata for ${overlap} existing book${overlap === 1 ? '' : 's'}? Local audio files will not be changed.`)) return;
-    for (const book of imported) await put('books', book);
     const replacement = current && imported.find(book => book.id === current?.id);
-    if (replacement) { current = replacement; renderBook(); }
+    if (replacement) {
+      stopWorker();
+      current = replacement;
+      strength.value = replacement.strength;
+      if (sourceReady) {
+        audio.playbackRate = replacement.rate;
+        audio.currentTime = Math.min(audio.duration, replacement.position);
+      }
+      renderBook();
+    }
+    for (const book of imported) {
+      await put('books', book);
+      removeCheckpoint(book.id);
+    }
     await renderLibrary();
     backupStatus(`${imported.length} book${imported.length === 1 ? '' : 's'} restored. Re-select any book whose audio is not on this device.`);
   } catch (error) { backupStatus(error instanceof Error ? error.message : 'Backup import failed.'); }
 };
-seekStep.onchange = () => { seekSeconds = Number(seekStep.value); localStorage.setItem('still-seek-seconds', String(seekSeconds)); $('back').textContent = `−${seekSeconds}s`; $('forward').textContent = `+${seekSeconds}s`; event('seek-step', { value: seekSeconds }); };
-theme.onchange = () => { localStorage.setItem('still-theme', theme.value); applyTheme(theme.value); };
-accent.onchange = () => { localStorage.setItem('still-accent', accent.value); applyAccent(accent.value); };
+seekStep.onchange = () => { seekSeconds = Number(seekStep.value); localStorage.setItem('still-seek-seconds', String(seekSeconds)); renderChoices(); event('seek-step', { value: seekSeconds }); };
+theme.onchange = () => { localStorage.setItem('still-theme', theme.value); applyTheme(); renderChoices(); };
 audio.onloadedmetadata = () => {
   if (!current) return;
   sourceReady = true;
@@ -571,13 +624,25 @@ function renderTiming() {
   const position = audio.currentTime || 0;
   const duration = Number.isFinite(audio.duration) ? audio.duration : current?.duration || 0;
   const rate = audio.playbackRate || 1;
-  $('book-left').textContent = current ? time((duration - position) / rate) : '—';
+  $('book-left').textContent = current && duration > 0 ? `${time((duration - position) / rate)} left in book` : '—';
+  $<HTMLButtonElement>('add-bookmark').disabled = !sourceReady;
+
   if (scrubbing) return;
   const chapter = chapterWindow(current?.chapters || [], position, duration);
-  seek.disabled = !chapter;
+  seek.disabled = !chapter || !sourceReady;
+  $('bookmark-position').textContent = sourceReady ? time(position) : '—';
+  $('bookmark-chapter').textContent = chapter?.title || '';
+  if (!$('chapters').closest<HTMLElement>('[data-route]')!.hidden) {
+    for (const row of $('chapters').querySelectorAll<HTMLButtonElement>('[data-start]')) {
+      if (chapter && Number(row.dataset.start) === chapter.start) row.setAttribute('aria-current', 'true');
+      else row.removeAttribute('aria-current');
+    }
+  }
   if (!chapter) {
     seek.max = '1'; seek.value = '0';
-    $('current-chapter').textContent = 'Chapter unavailable';
+    seek.removeAttribute('aria-valuetext');
+    seek.style.setProperty('--fill', '0%');
+    $('current-chapter').textContent = current ? 'Chapter unavailable' : 'No book selected';
     $('elapsed').textContent = '—';
     $('chapter-left').textContent = '—';
     return;
@@ -588,7 +653,8 @@ function renderTiming() {
   seek.setAttribute('aria-valuetext', `${time(position - chapter.start)} into ${chapter.title}`);
   $('current-chapter').textContent = chapter.title;
   $('elapsed').textContent = time(position - chapter.start);
-  $('chapter-left').textContent = time((chapter.end - position) / rate);
+  renderRangeFill(seek);
+  $('chapter-left').textContent = `−${time((chapter.end - position) / rate)}`;
 }
 audio.addEventListener('loadedmetadata', renderTiming);
 audio.addEventListener('timeupdate', renderTiming);
@@ -605,16 +671,19 @@ function tick() {
   if (seekingBySkip && now - skipRequestAt > 5000) { missed++; trace('seek-timeout', pending); pending = null; seekingBySkip = false; }
   if (current.complete && !current.analysisError && !audio.seeking && !seekingBySkip) {
     const selectedStrength = strength.value === 'strong' && !synthetic && current.analysisVersion !== 4 ? 'balanced' : strength.value as Strength;
-    const target = scrubbing ? null : selectedStrength === 'custom' ? customSkipTarget(current.customMap || [], ensureCustomProfile(current), audio.currentTime) : skipTarget(current.maps, selectedStrength, audio.currentTime);
+    const target = scrubbing ? null : selectedStrength === 'custom' ? current.customAnalysisKey === profileKey(ensureCustomProfile(current)) ? customSkipTarget(current.customMap || [], ensureCustomProfile(current), audio.currentTime) : null : skipTarget(current.maps, selectedStrength, audio.currentTime);
     if (target !== null && target < audio.duration) {
       requested++; pending = { from: audio.currentTime, target }; trace('skip-request', pending);
       if (session && !session.ended) { session.skipped++; if (document.hidden) session.hiddenSkips++; }
       seekingBySkip = true; skipRequestAt = now; audio.volume = 0; audio.currentTime = target;
     }
   }
-  if (now - lastSaved > 1000) { lastSaved = now; recordProgress(); }
+  if (now - lastSaved > 1000) {
+    lastSaved = now;
+    recordProgress();
+    if (!document.hidden && session) renderMetrics();
+  }
   if (now - lastSessionSaved > 10000) { lastSessionSaved = now; void saveSession(); }
-  if (!document.hidden) { renderTiming(); renderMetrics(); }
 }
 audio.ontimeupdate = tick;
 window.setInterval(tick, 25);
@@ -628,8 +697,8 @@ audio.onseeked = () => {
   if (skipped) { const started = performance.now(); const fade = () => { audio.volume = Math.min(1, (performance.now() - started) / 90); if (audio.volume < 1) requestAnimationFrame(fade); }; requestAnimationFrame(fade); }
   pending = null; seekingBySkip = false;
 };
-audio.onplay = () => { $('play').classList.add('is-playing'); $('play').setAttribute('aria-label', 'Pause'); lastTick = performance.now(); event('play'); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; };
-audio.onpause = () => { $('play').classList.remove('is-playing'); $('play').setAttribute('aria-label', 'Play'); lastTick = 0; recordProgress(); event('pause'); void saveSession(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; };
+audio.onplay = () => { $('play').innerHTML = icon('pause'); $('play').setAttribute('aria-label', 'Pause'); lastTick = performance.now(); event('play'); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; };
+audio.onpause = () => { $('play').innerHTML = icon('play'); $('play').setAttribute('aria-label', 'Play'); lastTick = 0; recordProgress(); event('pause'); void saveSession(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; };
 audio.onerror = () => { event('audio-error', { code: audio.error?.code }); fail(`Playback failed (media error ${audio.error?.code ?? 'unknown'}). This file/browser combination needs investigation.`); };
 for (const name of ['waiting','stalled','ended','ratechange','playing']) audio.addEventListener(name, () => event(name));
 document.addEventListener('visibilitychange', () => { event('visibility'); recordProgress(); void saveSession(); });
@@ -683,15 +752,25 @@ $('decoder-test').onclick = async () => {
   } catch (error) { fail(error); }
 };
 const startupGeneration = generation;
-window.addEventListener('hashchange', () => {
+function renderAnalysisPlacement() {
+  const analysis = $('analysis-controls');
+  const diagnostics = !document.querySelector<HTMLElement>('[data-route="settings/diagnostics"]')!.hidden;
+  const destination = diagnostics ? $('diagnostic-analysis') : $('quiet-analysis');
+  if (analysis.parentElement !== destination) destination.append(analysis);
+  analysis.hidden = !diagnostics && (!current || (!!current.complete && current.analysisVersion === 4 && !current.analysisError && !worker));
+}
+const routes = setupViews(route => {
   recordProgress();
-  if (location.hash === '#/library') void renderLibrary().catch(fail);
+  renderAnalysisPlacement();
+  renderTiming();
+  if (route === 'library') void renderLibrary().catch(fail);
 });
+renderChoices();
 void renderLibrary().then(async () => {
   const lastId = localStorage.getItem('still-last-book');
   const last = books.find(book => book.id === lastId);
   if (last && !busy && generation === startupGeneration && (await storedAudioIds()).has(last.id)) {
-    if (!busy && generation === startupGeneration) await openLibraryBook(last);
+    if (!busy && generation === startupGeneration) await openLibraryBook(last, false);
   }
 }).catch(fail);
 void all<Session>('sessions').then(sessions => {

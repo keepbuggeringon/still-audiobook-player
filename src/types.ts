@@ -4,7 +4,7 @@ export interface Bookmark { id: string; position: number; chapter?: string; note
 export interface Book {
   analysisVersion?: number;
   analysisError?: string;
-  id: string; title: string; filename: string; size: number; duration: number;
+  id: string; title: string; author?: string; filename: string; size: number; duration: number;
   chapters: Chapter[]; maps: Maps; analyzedUntil: number; complete: boolean;
   position: number; strength: Strength; rate: number; updated: number; codec?: string; container?: string;
   customProfile?: QuietProfile; customMap?: Interval[]; customAnalysisKey?: string;

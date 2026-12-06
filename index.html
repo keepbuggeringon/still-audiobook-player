@@ -21,7 +21,7 @@
         </div>
         <div class="transport">
           <input id="seek" type="range" min="0" max="1" value="0" step=".1" aria-label="Position in current chapter" disabled>
-          <div class="times"><span id="elapsed">—</span><span id="book-left">—</span><span id="chapter-left">—</span></div>
+          <div class="times"><span id="elapsed">—</span><span id="book-left">—</span><span><span class="sr-only">Time left in chapter </span><span id="chapter-left">—</span></span></div>
           <div class="transport-buttons">
             <button id="prev-chapter" data-icon="previous" disabled aria-label="Previous chapter"></button>
             <button id="back" data-icon="rewind" disabled aria-label="Rewind"><span id="back-seconds"></span></button>
@@ -47,7 +47,7 @@
         <p id="library-count" class="muted centered" hidden></p>
       </section>
       <section data-route="settings" hidden>
-        <h1>Settings</h1>
+        <div class="page-heading"><h1>Settings</h1></div>
         <div class="settings-group">
           <h2>Playback</h2>
           <a class="row" href="#/settings/seek" data-row-icon="rewind">Seek buttons <span id="seek-value" class="row-value"></span></a>
@@ -67,7 +67,7 @@
         </div>
       </section>
       <section data-route="about" hidden>
-        <h1>Information</h1>
+        <div class="page-heading"><h1>Information</h1></div>
         <div id="information-topics"></div>
         <div class="storage-summary">
           <h2>Local storage</h2>
@@ -75,7 +75,19 @@
           <p id="about-storage">No books stored on this device</p>
         </div>
       </section>
-      <section data-route="player/speed" data-title="Playback speed" hidden><div id="speed-choices"></div></section>
+      <section data-route="player/speed" data-title="Playback speed" hidden>
+        <div id="speed-choices"></div>
+        <a id="custom-speed-link" class="row" href="#/player/speed/custom" data-row-icon="">Custom… <span id="custom-speed-value" class="row-value" hidden></span></a>
+      </section>
+      <section data-route="player/speed/custom" data-title="Custom playback speed" hidden>
+        <form id="custom-speed-form" class="custom-speed-form">
+          <label for="custom-speed">Speed (×)</label>
+          <input id="custom-speed" type="number" inputmode="decimal" min="0.25" max="4" step="any" required aria-describedby="custom-speed-hint custom-speed-error">
+          <p id="custom-speed-hint" class="muted">Enter a speed from 0.25× to 4×.</p>
+          <p id="custom-speed-error" class="muted" role="status"></p>
+          <button type="submit" class="action">Apply</button>
+        </form>
+      </section>
       <section data-route="player/quiet" data-title="Skip silence" hidden>
         <a class="row" href="#/player/quiet/preset" data-row-icon="">Preset <span id="preset-value" class="row-value"></span></a>
         <div id="custom-controls" hidden>
@@ -166,7 +178,7 @@
     </nav>
   </div>
   <audio id="audio" preload="metadata"></audio>
-  <div hidden><label>Speed<select id="speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="2.5">2.5×</option></select></label><label>Seek buttons<select id="seek-step"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></label><label>Quiet skipping<select id="strength"><option value="off">Off</option><option value="conservative" selected>Conservative</option><option value="balanced">Balanced</option><option value="strong">Strong</option><option value="custom">Custom</option></select></label><label>Appearance<select id="theme"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
+  <div hidden><label>Speed<select id="speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="2.5">2.5×</option><option value="2.75">2.75×</option><option value="3">3×</option></select></label><label>Seek buttons<select id="seek-step"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></label><label>Quiet skipping<select id="strength"><option value="off">Off</option><option value="conservative" selected>Conservative</option><option value="balanced">Balanced</option><option value="strong">Strong</option><option value="custom">Custom</option></select></label><label>Appearance<select id="theme"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
   <div id="analysis-controls"><div class="analysis-box"><div class="card-top"><h2>Pause analysis</h2><span id="analysis-percent">Not started</span></div><progress id="analysis-progress" aria-label="Pause analysis progress" max="1" value="0"></progress><p id="analysis-status" class="tiny">Pause timestamps are saved alongside your imported book. Analysis may pause when the app is hidden.</p><div class="inline"><button id="analyse" disabled>Analyse book</button><button id="cancel" hidden>Stop analysis</button></div></div>
           <p id="quiet-status" class="tiny" role="status"></p>
           <button id="prepare-quiet" hidden>Prepare quiet skipping</button></div>

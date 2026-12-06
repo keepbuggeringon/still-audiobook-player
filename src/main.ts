@@ -18,7 +18,7 @@ let displayedChapterStart = 0;
 let current: Book | null = null, file: File | null = null, sourceUrl = '', synthetic = false;
 let worker: Worker | null = null, runId = 0, busy = false, books: Book[] = [], session: Session | null = null;
 let lastTick = 0, lastSaved = 0, lastSessionSaved = 0, seekingBySkip = false, skipRequestAt = 0;
-let generation = 0, sourceReady = false;
+let generation = 0, sourceReady = false, playbackStarted = false;
 const VERSION = '0.6.0';
 const sessionFiles = new Map<string, File>();
 let stage = 'Choose a book', decoder = 'untested';
@@ -81,7 +81,14 @@ function renderChoices() {
       button.setAttribute('aria-pressed', String(button.dataset.value === select.value));
     }
   }
-  const rate = `${current?.rate ?? audio.playbackRate}×`;
+  const playbackRate = current?.rate ?? audio.playbackRate;
+  const rate = `${playbackRate}×`;
+  $<HTMLInputElement>('custom-speed').defaultValue = String(playbackRate);
+  const customSpeed = $('custom-speed-value');
+  customSpeed.hidden = speed.value !== '';
+  customSpeed.textContent = rate;
+  if (customSpeed.hidden) $('custom-speed-link').removeAttribute('aria-current');
+  else $('custom-speed-link').setAttribute('aria-current', 'true');
   $('player-speed').textContent = rate;
   $('player-speed').setAttribute('aria-label', `Playback speed, ${rate}`);
   const preset = strength.selectedOptions[0]?.text || '';
@@ -148,6 +155,13 @@ function validIntervals(value: unknown): [number, number][] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is [number, number] => Array.isArray(item) && item.length === 2 && Number.isFinite(item[0]) && Number.isFinite(item[1]) && item[0] >= 0 && item[1] > item[0]).map(item => [item[0], item[1]]);
 }
+function validBookDate(value: unknown): number | undefined {
+  if (typeof value === 'number' && value > 0 && Number.isFinite(new Date(value).getTime())) return value;
+}
+function formatBookDate(value?: number) {
+  const timestamp = validBookDate(value);
+  return timestamp === undefined ? 'Not recorded' : new Date(timestamp).toLocaleDateString(undefined, { dateStyle: 'medium' });
+}
 function normaliseBackupBook(value: unknown): Book | null {
   if (!value || typeof value !== 'object') return null;
   const input = value as Partial<Book>;
@@ -159,7 +173,7 @@ function normaliseBackupBook(value: unknown): Book | null {
   const bookmarks = Array.isArray(input.bookmarks) ? input.bookmarks.filter(mark => mark && typeof mark.id === 'string' && Number.isFinite(mark.position)).map(mark => ({ id: mark.id, position: Math.max(0, Math.min(duration, Number(mark.position))), chapter: typeof mark.chapter === 'string' ? mark.chapter.slice(0, 500) : undefined, note: typeof mark.note === 'string' ? mark.note.slice(0, 200) : '', created: Number.isFinite(mark.created) ? Number(mark.created) : Date.now() })) : [];
   const customProfile = input.customProfile && Number.isFinite(input.customProfile.db) && Number.isFinite(input.customProfile.minimum) && Number.isFinite(input.customProfile.padding) ? { db: Number(input.customProfile.db), minimum: Math.max(.1, Number(input.customProfile.minimum)), padding: Math.max(0, Number(input.customProfile.padding)) } : { ...defaultCustomProfile };
   const strength: Strength = ['off', 'conservative', 'balanced', 'strong', 'custom'].includes(input.strength as string) ? input.strength as Strength : 'conservative';
-  return { id: input.id, author: typeof input.author === 'string' ? input.author.slice(0, 500) : undefined, analysisVersion: Number.isInteger(input.analysisVersion) ? input.analysisVersion : undefined, analysisError: typeof input.analysisError === 'string' ? input.analysisError.slice(0, 2000) : undefined, title: typeof input.title === 'string' ? input.title.slice(0, 500) : input.filename, filename: input.filename.slice(0, 500), size: Number.isFinite(input.size) ? Math.max(0, Number(input.size)) : 0, duration, chapters, maps, analyzedUntil: Math.max(0, Number(input.analyzedUntil) || 0), complete: input.complete === true, position: Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, Number(input.position) || 0)), strength, rate: Number.isFinite(input.rate) && Number(input.rate) > 0 ? Math.min(4, Math.max(.25, Number(input.rate))) : 1, updated: Number.isFinite(input.updated) ? Number(input.updated) : Date.now(), codec: typeof input.codec === 'string' ? input.codec.slice(0, 100) : undefined, container: typeof input.container === 'string' ? input.container.slice(0, 100) : undefined, customProfile, customMap: validIntervals(input.customMap), customAnalysisKey: typeof input.customAnalysisKey === 'string' ? input.customAnalysisKey.slice(0, 100) : undefined, bookmarks, cover: input.cover && typeof input.cover.mime === 'string' && typeof input.cover.data === 'string' ? { mime: input.cover.mime.slice(0, 100), data: input.cover.data } : undefined };
+  return { id: input.id, addedAt: validBookDate(input.addedAt), lastPlayedAt: validBookDate(input.lastPlayedAt), author: typeof input.author === 'string' ? input.author.slice(0, 500) : undefined, analysisVersion: Number.isInteger(input.analysisVersion) ? input.analysisVersion : undefined, analysisError: typeof input.analysisError === 'string' ? input.analysisError.slice(0, 2000) : undefined, title: typeof input.title === 'string' ? input.title.slice(0, 500) : input.filename, filename: input.filename.slice(0, 500), size: Number.isFinite(input.size) ? Math.max(0, Number(input.size)) : 0, duration, chapters, maps, analyzedUntil: Math.max(0, Number(input.analyzedUntil) || 0), complete: input.complete === true, position: Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, Number(input.position) || 0)), strength, rate: Number.isFinite(input.rate) && Number(input.rate) > 0 ? Math.min(4, Math.max(.25, Number(input.rate))) : 1, updated: Number.isFinite(input.updated) ? Number(input.updated) : Date.now(), codec: typeof input.codec === 'string' ? input.codec.slice(0, 100) : undefined, container: typeof input.container === 'string' ? input.container.slice(0, 100) : undefined, customProfile, customMap: validIntervals(input.customMap), customAnalysisKey: typeof input.customAnalysisKey === 'string' ? input.customAnalysisKey.slice(0, 100) : undefined, bookmarks, cover: input.cover && typeof input.cover.mime === 'string' && typeof input.cover.data === 'string' ? { mime: input.cover.mime.slice(0, 100), data: input.cover.data } : undefined };
 }
 function backupStatus(message: string) { $('backup-status').textContent = message; }
 function say(message: string, persistent = false) { $('message').textContent = persistent ? message : ''; }
@@ -328,7 +342,18 @@ async function renderLibrary() {
         await renderLibrary();
       } catch (error) { fail(error); }
     };
-    const details = document.createElement('button'); details.textContent = 'Details'; details.onclick = () => alert(`${b.title}\n${b.filename}\n${time(b.duration)} · ${b.chapters.length} chapters`);
+    const details = document.createElement('button');
+    details.textContent = 'Details';
+    details.onclick = () => {
+      const book = current?.id === b.id ? current : b;
+      alert([
+        book.title,
+        book.filename,
+        `${time(book.duration)} · ${book.chapters.length} chapters`,
+        `Date added: ${formatBookDate(book.addedAt)}`,
+        `Last played: ${formatBookDate(book.lastPlayedAt)}`,
+      ].join('\n'));
+    };
     const share = document.createElement('button'); share.textContent = 'Share'; share.disabled = true; share.title = 'Sharing is planned for a future release';
     actions.append(reset, remove, details, share); menu.append(actions); row.append(button, menu); li.append(row);
     ul.append(li);
@@ -357,6 +382,7 @@ function endSession(reason = 'user') {
 }
 function setSource(blob: Blob) {
   scrubbing = false;
+  playbackStarted = false;
   pending = null; requested = completed = missed = 0; history.length = 0;
   decoder = 'untested'; stage = 'Ready to analyse';
   trace('source-opened');
@@ -393,14 +419,22 @@ async function loadFile(selected: File, importAudio = true, showPlayer = true) {
     if (showPlayer) location.hash = '/player';
     if (importAudio) {
       storageWarning = 'Saving the book on this device. You can press Play while it saves.';
-      void saveImportedBook(id, selected, current).then(async () => {
+      const importedBook = current;
+      void (async () => {
+        const alreadyStored = importedBook.addedAt !== undefined || (await storedAudioIds()).has(id);
+        const addedAt = alreadyStored ? importedBook.addedAt : Date.now();
+        await saveImportedBook(id, selected, { ...importedBook, addedAt });
+        if (addedAt !== undefined && importedBook.addedAt === undefined) {
+          importedBook.addedAt = addedAt;
+          await put('books', importedBook);
+        }
         if (navigator.storage?.persist) void navigator.storage.persist().catch(() => false);
         await renderLibrary();
         if (ownGeneration === generation) {
           storageWarning = '';
           say('Book saved locally. Press Play to continue.');
         }
-      }).catch(error => {
+      })().catch(error => {
         if (ownGeneration !== generation) return;
         storageWarning = `The selected book can play, but could not be saved for reopening. ${error instanceof Error ? error.message : 'Check available device storage and try importing again.'}`;
         say(storageWarning, true);
@@ -527,7 +561,35 @@ seek.onchange = () => {
 };
 seek.addEventListener('pointercancel', () => { scrubbing = false; renderTiming(); });
 $('play').onclick = () => { if (audio.paused) void audio.play().catch(fail); else audio.pause(); };
-speed.onchange = () => { audio.playbackRate = Number(speed.value); if (current) current.rate = audio.playbackRate; if (sourceReady) recordProgress(); else void saveBook(); renderChoices(); renderTiming(); event('speed', { value: audio.playbackRate }); };
+function applyPlaybackRate(rate: number) {
+  audio.playbackRate = rate;
+  speed.value = String(rate);
+  if (current) current.rate = audio.playbackRate;
+  if (sourceReady) recordProgress();
+  else void saveBook();
+  renderChoices();
+  renderTiming();
+  event('speed', { value: audio.playbackRate });
+}
+speed.onchange = () => {
+  try { applyPlaybackRate(Number(speed.value)); }
+  catch (error) {
+    speed.value = String(audio.playbackRate);
+    renderChoices();
+    fail(error);
+  }
+};
+$<HTMLFormElement>('custom-speed-form').onsubmit = event => {
+  event.preventDefault();
+  const input = $<HTMLInputElement>('custom-speed');
+  if (!input.reportValidity()) return;
+  try {
+    applyPlaybackRate(input.valueAsNumber);
+    routes.back();
+  } catch {
+    $('custom-speed-error').textContent = 'This browser could not apply that playback speed.';
+  }
+};
 strength.onchange = () => {
   if (current) current.strength = strength.value as Strength;
   if (sourceReady) recordProgress(); else void saveBook();
@@ -588,6 +650,11 @@ $<HTMLInputElement>('backup-import').onchange = async event => {
     const existing = await all<Book>('books');
     const overlap = imported.filter(book => existing.some(currentBook => currentBook.id === book.id)).length;
     if (overlap && !confirm(`Replace metadata for ${overlap} existing book${overlap === 1 ? '' : 's'}? Local audio files will not be changed.`)) return;
+    for (const book of imported) {
+      const previous = current?.id === book.id ? current : existing.find(item => item.id === book.id);
+      book.addedAt = previous?.addedAt ?? book.addedAt;
+      book.lastPlayedAt = Math.max(previous?.lastPlayedAt ?? 0, book.lastPlayedAt ?? 0) || undefined;
+    }
     const replacement = current && imported.find(book => book.id === current?.id);
     if (replacement) {
       stopWorker();
@@ -654,7 +721,7 @@ function renderTiming() {
   $('current-chapter').textContent = chapter.title;
   $('elapsed').textContent = time(position - chapter.start);
   renderRangeFill(seek);
-  $('chapter-left').textContent = `−${time((chapter.end - position) / rate)}`;
+  $('chapter-left').textContent = time((chapter.end - position) / rate);
 }
 audio.addEventListener('loadedmetadata', renderTiming);
 audio.addEventListener('timeupdate', renderTiming);
@@ -698,8 +765,15 @@ audio.onseeked = () => {
   pending = null; seekingBySkip = false;
 };
 audio.onplay = () => { $('play').innerHTML = icon('pause'); $('play').setAttribute('aria-label', 'Pause'); lastTick = performance.now(); event('play'); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; };
-audio.onpause = () => { $('play').innerHTML = icon('play'); $('play').setAttribute('aria-label', 'Play'); lastTick = 0; recordProgress(); event('pause'); void saveSession(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; };
+audio.onpause = () => { playbackStarted = false; $('play').innerHTML = icon('play'); $('play').setAttribute('aria-label', 'Play'); lastTick = 0; recordProgress(); event('pause'); void saveSession(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; };
 audio.onerror = () => { event('audio-error', { code: audio.error?.code }); fail(`Playback failed (media error ${audio.error?.code ?? 'unknown'}). This file/browser combination needs investigation.`); };
+audio.addEventListener('playing', () => {
+  if (!sourceReady || !current || synthetic || playbackStarted || audio.paused) return;
+  playbackStarted = true;
+  current.lastPlayedAt = Date.now();
+  recordProgress();
+});
+audio.addEventListener('ended', () => { playbackStarted = false; });
 for (const name of ['waiting','stalled','ended','ratechange','playing']) audio.addEventListener(name, () => event(name));
 document.addEventListener('visibilitychange', () => { event('visibility'); recordProgress(); void saveSession(); });
 window.addEventListener('pagehide', () => { event('pagehide'); recordProgress(); void saveSession(); });
@@ -760,6 +834,10 @@ function renderAnalysisPlacement() {
   analysis.hidden = !diagnostics && (!current || (!!current.complete && current.analysisVersion === 4 && !current.analysisError && !worker));
 }
 const routes = setupViews(route => {
+  if (route === 'player/speed/custom') {
+    $<HTMLFormElement>('custom-speed-form').reset();
+    $('custom-speed-error').textContent = '';
+  }
   recordProgress();
   renderAnalysisPlacement();
   renderTiming();

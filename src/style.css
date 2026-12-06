@@ -65,7 +65,7 @@ main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
   background: var(--background);
 }
 #navigation a { color: var(--muted); }
-#navigation a[aria-current="page"] { color: var(--ink); }
+#navigation a[aria-current] { color: var(--ink); }
 #navigation a, .utility-buttons a, .transport-buttons button, .icon-control, [data-back] {
   display: inline-grid;
   place-items: center;
@@ -73,10 +73,12 @@ main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
   min-height: 44px;
 }
 .page-heading, .secondary-heading { display: flex; align-items: center; gap: 12px; }
-.page-heading { justify-content: space-between; }
+.page-heading { justify-content: space-between; min-height: 44px; margin-bottom: 24px; }
 .secondary-heading { margin-bottom: clamp(24px, 5dvh, 44px); }
 .secondary-heading h1 { font-size: 1.5rem; }
-.page-heading, [data-route="settings"] > h1, [data-route="about"] > h1 { margin-bottom: 24px; }
+.custom-speed-form { display: grid; gap: 8px; max-width: 20rem; }
+.custom-speed-form input { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.custom-speed-form p:empty { display: none; }
 .row {
   display: flex;
   align-items: center;

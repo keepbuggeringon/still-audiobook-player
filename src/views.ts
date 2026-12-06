@@ -87,9 +87,10 @@ export function setupViews(onRoute: (route: string) => void) {
     const previous = activeRoute;
     activeRoute = route;
     for (const [path, view] of views) view.hidden = path !== route;
-    navigation.hidden = route.includes('/');
+    navigation.hidden = false;
+    const primaryRoute = route.split('/')[0];
     for (const link of navigation.querySelectorAll('a')) {
-      if (link.hash === `#/${route}`) link.setAttribute('aria-current', 'page');
+      if (link.hash === `#/${primaryRoute}`) link.setAttribute('aria-current', route === primaryRoute ? 'page' : 'location');
       else link.removeAttribute('aria-current');
     }
     onRoute(route);

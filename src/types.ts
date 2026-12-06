@@ -7,6 +7,8 @@ export interface Book {
   id: string; title: string; author?: string; filename: string; size: number; duration: number;
   chapters: Chapter[]; maps: Maps; analyzedUntil: number; complete: boolean;
   position: number; strength: Strength; rate: number; updated: number; codec?: string; container?: string;
+  addedAt?: number;
+  lastPlayedAt?: number;
   customProfile?: QuietProfile; customMap?: Interval[]; customAnalysisKey?: string;
   bookmarks?: Bookmark[];
   cover?: { mime: string; data: string };
